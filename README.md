@@ -1,5 +1,7 @@
 # Compastian Group — Platform Infrastructure, Gateway & CI/CD
 
+**[English](./README.md) · [Bahasa Indonesia](./README.id.md)**
+
 ![Docker](https://img.shields.io/badge/Docker-Compose%20Profiles-2496ED?logo=docker&logoColor=white)
 ![Kong](https://img.shields.io/badge/Kong-API%20Gateway-003459?logo=kong&logoColor=white)
 ![Traefik](https://img.shields.io/badge/Traefik-Reverse%20Proxy-24A1C1?logo=traefikproxy&logoColor=white)
