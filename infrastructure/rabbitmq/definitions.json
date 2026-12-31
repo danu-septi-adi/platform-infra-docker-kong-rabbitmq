@@ -1,0 +1,27 @@
+{
+  "exchanges": [
+    { "name": "compastian.events", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false },
+    { "name": "compastian.events.retry", "vhost": "/", "type": "direct", "durable": true, "auto_delete": false },
+    { "name": "compastian.events.dlx", "vhost": "/", "type": "topic", "durable": true, "auto_delete": false }
+  ],
+  "queues": [
+    { "name": "compastian.dlq.event-processor", "vhost": "/", "durable": true, "auto_delete": false },
+    { "name": "rust-event-processor.analytics.ingest", "vhost": "/", "durable": true, "auto_delete": false }
+  ],
+  "bindings": [
+    {
+      "source": "compastian.events",
+      "vhost": "/",
+      "destination": "rust-event-processor.analytics.ingest",
+      "destination_type": "queue",
+      "routing_key": "#"
+    },
+    {
+      "source": "compastian.events.dlx",
+      "vhost": "/",
+      "destination": "compastian.dlq.event-processor",
+      "destination_type": "queue",
+      "routing_key": "#"
+    }
+  ]
+}

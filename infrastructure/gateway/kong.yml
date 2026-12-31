@@ -1,0 +1,64 @@
+_format_version: "3.0"
+
+services:
+  - name: identity-service
+    url: http://laravel-identity:8000
+    routes: [{ name: identity-route, paths: ["/api/v1/identity"], strip_path: true }]
+  - name: organization-service
+    url: http://laravel-organization:8000
+    routes: [{ name: organization-route, paths: ["/api/v1/organization"], strip_path: true }]
+  - name: hr-service
+    url: http://laravel-hr:8000
+    routes: [{ name: hr-route, paths: ["/api/v1/hr"], strip_path: true }]
+  - name: crm-service
+    url: http://laravel-crm:8000
+    routes: [{ name: crm-route, paths: ["/api/v1/crm"], strip_path: true }]
+  - name: administration-service
+    url: http://laravel-administration:8000
+    routes: [{ name: administration-route, paths: ["/api/v1/admin"], strip_path: true }]
+  - name: catalog-service
+    url: http://nestjs-catalog:8201
+    routes: [{ name: catalog-route, paths: ["/api/v1/catalog"], strip_path: true }]
+  - name: order-service
+    url: http://spring-order:8301
+    routes: [{ name: order-route, paths: ["/api/v1/orders"], strip_path: true }]
+  - name: inventory-service
+    url: http://spring-inventory:8302
+    routes: [{ name: inventory-route, paths: ["/api/v1/inventory"], strip_path: true }]
+  - name: billing-service
+    url: http://spring-billing:8303
+    routes: [{ name: billing-route, paths: ["/api/v1/billing"], strip_path: true }]
+  - name: ai-service
+    url: http://fastapi-ai:8000
+    routes: [{ name: ai-route, paths: ["/api/v1/ai"], strip_path: true }]
+  - name: ml-service
+    url: http://fastapi-ml:8000
+    routes: [{ name: ml-route, paths: ["/api/v1/ml"], strip_path: true }]
+  - name: automation-service
+    url: http://fastapi-automation:8000
+    routes: [{ name: automation-route, paths: ["/api/v1/automation"], strip_path: true }]
+  - name: analytics-service
+    url: http://fastapi-analytics:8000
+    routes: [{ name: analytics-route, paths: ["/api/v1/analytics"], strip_path: true }]
+  - name: integration-service
+    url: http://go-integration:8501
+    routes: [{ name: integration-route, paths: ["/api/v1/integrations"], strip_path: true }]
+  - name: webhook-service
+    url: http://go-webhook:8502
+    routes: [{ name: webhook-route, paths: ["/api/v1/webhooks"], strip_path: true }]
+  - name: search-service
+    url: http://go-search:8503
+    routes: [{ name: search-route, paths: ["/api/v1/search"], strip_path: true }]
+  - name: realtime-engine
+    url: http://rust-realtime-engine:8602
+    routes: [{ name: realtime-route, paths: ["/ws"], strip_path: false }]
+  - name: reporting-service
+    url: http://dotnet-reporting:8701
+    routes: [{ name: reporting-route, paths: ["/api/v1/reporting"], strip_path: true }]
+
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Correlation-ID
+      generator: uuid
+      echo_downstream: true

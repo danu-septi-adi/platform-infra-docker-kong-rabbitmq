@@ -1,0 +1,235 @@
+name: compastian-group
+
+networks:
+  compastian_mesh:
+    external: true
+  edge_net:
+    driver: bridge
+  app_net:
+    driver: bridge
+  data_net:
+    driver: bridge
+    internal: true
+  obs_net:
+    driver: bridge
+
+volumes:
+  pg_data:
+  mysql_data:
+  mongo_data:
+  redis_data:
+  es_data:
+  ch_data:
+  rmq_data:
+  prom_data:
+  grafana_data:
+  loki_data:
+
+services:
+  # ==================== CORE PROFILE ====================
+  traefik:
+    image: traefik:latest
+    profiles: ["core"]
+    environment:
+      DOCKER_API_VERSION: "1.44"
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [edge_net]
+    restart: unless-stopped
+
+  kong:
+    image: kong:3.8
+    profiles: ["core"]
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+    volumes:
+      - ./infrastructure/gateway/kong.yml:/kong/declarative/kong.yml:ro
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    networks: [edge_net, app_net, compastian_mesh]
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    profiles: ["core"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-compastian}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change_me_rabbitmq}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rmq_data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    networks: [app_net, compastian_mesh]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["core"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-compastian}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_postgres}
+      POSTGRES_DB: identity_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./infrastructure/databases/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [data_net, app_net, compastian_mesh]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-compastian} -d identity_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["core"]
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks: [data_net, app_net, compastian_mesh]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ==================== DATA-POLYGLOT PROFILE ====================
+  mysql:
+    image: mysql:8.0
+    profiles: ["data-polyglot"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_mysql_root}
+      MYSQL_USER: ${MYSQL_USER:-compastian}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_mysql}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./infrastructure/databases/mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [data_net, app_net, compastian_mesh]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:7
+    profiles: ["data-polyglot"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-compastian}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-change_me_mongo}
+      MONGO_INITDB_DATABASE: catalog_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks: [data_net, app_net, compastian_mesh]
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    profiles: ["data-polyglot"]
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks: [data_net, app_net, compastian_mesh]
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    profiles: ["data-polyglot"]
+    environment:
+      CLICKHOUSE_DB: analytics_wh
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-compastian}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me_clickhouse}
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ch_data:/var/lib/clickhouse
+    networks: [data_net, app_net, compastian_mesh]
+    restart: unless-stopped
+
+  # ==================== IDENTITY PROFILE ====================
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    profiles: ["identity"]
+    command: ["start-dev"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change_me_keycloak}
+    ports:
+      - "8081:8080"
+    networks: [edge_net, app_net]
+    restart: unless-stopped
+
+  # ==================== OBSERVABILITY PROFILE ====================
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    networks: [obs_net, app_net]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: ["observability"]
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks: [obs_net]
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.2.0
+    profiles: ["observability"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki_data:/loki
+    networks: [obs_net]
+    restart: unless-stopped

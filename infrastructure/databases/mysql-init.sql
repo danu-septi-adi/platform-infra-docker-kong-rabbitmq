@@ -1,0 +1,7 @@
+CREATE DATABASE IF NOT EXISTS hr_db;
+CREATE DATABASE IF NOT EXISTS billing_db;
+CREATE DATABASE IF NOT EXISTS wp_cms_db;
+GRANT ALL PRIVILEGES ON hr_db.* TO 'compastian'@'%';
+GRANT ALL PRIVILEGES ON billing_db.* TO 'compastian'@'%';
+GRANT ALL PRIVILEGES ON wp_cms_db.* TO 'compastian'@'%';
+FLUSH PRIVILEGES;

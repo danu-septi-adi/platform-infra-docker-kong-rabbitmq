@@ -1,0 +1,93 @@
+# Production Hardening Overlay — Compastian Group
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile core --profile data-polyglot up -d
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-security: &default-security
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  traefik:
+    <<: *default-security
+    logging: *default-logging
+    command:
+      - "--api.insecure=false"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  kong:
+    <<: *default-security
+    logging: *default-logging
+    environment:
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+    ports: !override
+      - "8000:8000"
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+
+  rabbitmq:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+
+  postgres:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1G }
+
+  redis:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  mysql:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1G }
+
+  mongodb:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+
+  elasticsearch:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1G }
+
+  clickhouse:
+    <<: *default-security
+    logging: *default-logging
+    ports: !override []
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1G }

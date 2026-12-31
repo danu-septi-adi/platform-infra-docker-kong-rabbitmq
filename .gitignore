@@ -1,0 +1,6 @@
+# Infrastructure & Secrets
+.env
+.env.*
+!.env.example
+*.log
+

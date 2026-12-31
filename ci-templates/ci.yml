@@ -1,0 +1,15 @@
+name: Compastian CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON contract schemas
+        run: python3 -c "import json, glob; [json.load(open(f)) for f in glob.glob('contracts/**/*.json', recursive=True)]; print('JSON schemas valid')"
